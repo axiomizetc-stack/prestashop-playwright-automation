@@ -1,0 +1,40 @@
+{
+  "name": "prestashop-cart-automation",
+  "version": "1.0.0",
+  "description": "Focused test automation suite for PrestaShop demo cart functionality using Playwright with comprehensive cross-browser and mobile testing",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "test:cart": "playwright test cart-functionality.spec.ts",
+    "test:cart:headed": "playwright test cart-functionality.spec.ts --headed",
+    "test:mobile": "playwright test --grep=\"Mobile\"",
+    "test:chromium": "playwright test --project=chromium",
+    "test:firefox": "playwright test --project=firefox",
+    "test:webkit": "playwright test --project=webkit",
+    "test:mobile-chrome": "playwright test --project=\"Mobile Chrome\"",
+    "test:mobile-safari": "playwright test --project=\"Mobile Safari\"",
+    "show-report": "playwright show-report",
+    "install-browsers": "playwright install",
+    "test:record": "playwright test --headed --slowMo=1000"
+  },
+  "keywords": [
+    "playwright",
+    "automation",
+    "testing",
+    "e2e",
+    "prestashop",
+    "cart"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "playwright": "^1.52.0"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^10.1.0",
+    "@playwright/test": "^1.52.0",
+    "@types/node": "^22.18.12"
+  }
+}
