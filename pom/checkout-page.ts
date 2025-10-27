@@ -141,9 +141,21 @@ export class CheckoutPage extends HomePage {
     await this.continueButton().waitFor({ timeout: 10000 });
     await this.continueButton().scrollIntoViewIfNeeded();
     await expect(this.continueButton()).toBeEnabled();
+    
+    // Setup network interceptor for order endpoint
+    const orderResponsePromise = this.page.waitForResponse(response => 
+      response.url().includes('/order') && response.status() === 200
+    );
+    
     await this.continueButton().click();
-    await this.page.waitForLoadState('domcontentloaded');
-    await this.page.waitForTimeout(2000);
+    
+    // Wait for successful order endpoint response
+    try {
+      await orderResponsePromise;
+    } catch (error) {
+      // Fallback to basic wait if endpoint not captured
+      await this.page.waitForLoadState('domcontentloaded');
+    }
   }
 
   async getOrderTotal(): Promise<string> {

@@ -1,32 +1,12 @@
 import { test, expect } from '../pom/base';
 import { DataGenerator } from '../utils/data-generator';
-
-// Device configurations for cross-device testing
-const devices = [
-    { name: 'Desktop', type: 'desktop' as const },
-    { name: 'Mobile', type: 'mobile' as const }
-];
-
-// Helper function to setup device
-async function setupDevice(homePage: any, deviceType: 'desktop' | 'mobile') {
-    if (deviceType === 'mobile') {
-        await homePage.clickMobileDevice();
-        const isMobileActive = await homePage.verifyDeviceIsActive('mobile');
-        expect(isMobileActive).toBe(true);
-        await homePage.verifyHomepageLoaded();
-    }
-    // Desktop is default, no setup needed
-}
-
-// Helper function to add product to cart
-async function addProductToCart(homePage: any, productPage: any) {
-    const productName = await homePage.clickFirstProduct();
-    await productPage.verifyProductPageLoaded();
-    await productPage.addToCart();
-    const wasAdded = await productPage.verifyProductAddedToCart();
-    expect(wasAdded).toBeTruthy();
-    return productName;
-}
+import { 
+    devices, 
+    setupDevice, 
+    addProductToCart, 
+    setupCartNetworkInterceptor, 
+    verifyCartNetworkResponse 
+} from './helpers/cart-test-helpers';
 
 test.describe('REQUIRED Cart Functionality Tests', () => {
 
@@ -35,14 +15,16 @@ test.describe('REQUIRED Cart Functionality Tests', () => {
         await page.goto('/');
         await page.waitForLoadState('domcontentloaded');
 
-        // Wait for iframe to be present and ready
-        await page.waitForSelector('#framelive');
-        const iframe = page.frameLocator('#framelive');
-        await iframe.locator('body').waitFor();
-        await page.waitForTimeout(5000); // Ensure iframe content is fully loaded since this is a demo page and frame inside it may take time to load
+        // Wait for searchbar JavaScript to load successfully
+        await page.waitForResponse(response => 
+            response.url().includes('ps_searchbar/ps_searchbar.js') && response.status() === 200
+        );
     });
 
     test('User can add multiple different products to cart', async ({ page, homePage, productPage, cartPage }) => {
+        // Setup network interceptor for first product
+        const firstCartResponsePromise = setupCartNetworkInterceptor(page);
+
         const addedProducts: string[] = [];
         // Add first product
         let productName = await homePage.clickFirstProduct();
@@ -50,6 +32,9 @@ test.describe('REQUIRED Cart Functionality Tests', () => {
 
         await productPage.verifyProductPageLoaded();
         await productPage.addToCart();
+        
+        // Verify network request for first cart update
+        await verifyCartNetworkResponse(firstCartResponsePromise, 'First product added - Cart');
         // Continue Shopping and go back to home page
         await cartPage.continueShopping();
 
@@ -59,11 +44,17 @@ test.describe('REQUIRED Cart Functionality Tests', () => {
             // Find a product different from the first one
             let secondProduct = allProducts.find(p => p !== productName);
             if (secondProduct) {
+                // Setup network interceptor for second product
+                const secondCartResponsePromise = setupCartNetworkInterceptor(page);
+
                 await homePage.clickProductByName(secondProduct);
                 addedProducts.push(secondProduct);
 
                 await productPage.verifyProductPageLoaded();
                 await productPage.addToCart();
+
+                // Verify network request for second cart update
+                await verifyCartNetworkResponse(secondCartResponsePromise, 'Second product added - Cart');
             }
         }
 
@@ -82,10 +73,8 @@ test.describe('REQUIRED Cart Functionality Tests', () => {
     test('User can complete full checkout process', async ({ page, homePage, productPage, cartPage, checkoutPage }) => {
         const customerData = DataGenerator.generateCustomerInfo();
 
-        // Add product to cart
-        await homePage.clickFirstProduct();
-        await productPage.verifyProductPageLoaded();
-        await productPage.addToCart();
+        // Add product to cart with network verification
+        await addProductToCart(homePage, productPage, page);
 
         // Complete basic checkout flow
         await cartPage.proceedToCheckoutAndCartSummary();
@@ -149,22 +138,20 @@ test.describe('CROSS-DEVICE Cart Functionality Tests', () => {
         await page.goto('/');
         await page.waitForLoadState('domcontentloaded');
 
-        // Wait for iframe to be present and ready
-        await page.waitForSelector('#framelive');
-        const iframe = page.frameLocator('#framelive');
-        await iframe.locator('body').waitFor();
+        // Wait for searchbar JavaScript to load successfully
+        await page.waitForResponse(response => 
+            response.url().includes('ps_searchbar/ps_searchbar.js') && response.status() === 200
+        );
     });
 
     // Run the same test on different devices
     devices.forEach(({ name, type }) => {
-        test(`User can add single product to cart on ${name}`, async ({ homePage, productPage, cartPage }) => {
+        test(`User can add single product to cart on ${name}`, async ({ page, homePage, productPage, cartPage }) => {
             // Setup device
             await setupDevice(homePage, type);
-
-            // Reuse existing test logic
-            const productName = await addProductToCart(homePage, productPage);
-
-            // Verify cart functionality
+            
+            // Reuse existing test logic with network verification
+            const productName = await addProductToCart(homePage, productPage, page);            // Verify cart functionality
             await cartPage.proceedToCheckoutAndCartSummary();
             const cartItems = await cartPage.getCartItemNames();
             expect(cartItems.length).toBeGreaterThan(0);
@@ -179,8 +166,8 @@ test.describe('CROSS-DEVICE Cart Functionality Tests', () => {
             // Setup device
             await setupDevice(homePage, type);
 
-            // Reuse existing test logic
-            await addProductToCart(homePage, productPage);
+            // Reuse existing test logic with network verification
+            await addProductToCart(homePage, productPage, page);
 
             // Complete checkout flow
             await cartPage.proceedToCheckoutAndCartSummary();
@@ -214,22 +201,15 @@ test.describe('ADDITIONAL Cart Functionality Tests', () => {
         await page.goto('/');
         await page.waitForLoadState('domcontentloaded');
 
-        // Wait for iframe to be present and ready
-        await page.waitForSelector('#framelive');
-        const iframe = page.frameLocator('#framelive');
-        await iframe.locator('body').waitFor();
+        // Wait for searchbar JavaScript to load successfully
+        await page.waitForResponse(response => 
+            response.url().includes('ps_searchbar/ps_searchbar.js') && response.status() === 200
+        );
     });
 
     test('User can add a single product to cart', async ({ page, homePage, productPage, cartPage }) => {
-        // Click on the first available product
-        const productName = await homePage.clickFirstProduct();
-        // Verify product page is loaded
-        await productPage.verifyProductPageLoaded();
-        // Add product to cart
-        await productPage.addToCart();
-        // Verify product was added successfully by checking cart counter
-        const wasAdded = await productPage.verifyProductAddedToCart();
-        expect(wasAdded).toBeTruthy();
+        // Add product to cart with network verification
+        const productName = await addProductToCart(homePage, productPage, page);
         await cartPage.proceedToCheckoutAndCartSummary();
         const cartItems = await cartPage.getCartItemNames();
         expect(cartItems.length).toBeGreaterThan(0);
@@ -239,11 +219,8 @@ test.describe('ADDITIONAL Cart Functionality Tests', () => {
     });
 
     test('User can update product quantity in cart', async ({ page, homePage, productPage, cartPage }) => {
-        // Add a product to cart first
-        await homePage.clickFirstProduct();
-
-        await productPage.verifyProductPageLoaded();
-        await productPage.addToCart();
+        // Add a product to cart first with network verification
+        await addProductToCart(homePage, productPage, page);
 
         await cartPage.proceedToCheckoutAndCartSummary();
         await cartPage.verifyCartPageLoaded();
@@ -266,11 +243,8 @@ test.describe('ADDITIONAL Cart Functionality Tests', () => {
     });
 
     test('User can remove products from cart', async ({ page, homePage, productPage, cartPage }) => {
-        // Add a product to cart first
-        await homePage.clickFirstProduct();
-
-        await productPage.verifyProductPageLoaded();
-        await productPage.addToCart();
+        // Add a product to cart first with network verification
+        await addProductToCart(homePage, productPage, page);
 
         await cartPage.proceedToCheckoutAndCartSummary();
         await cartPage.verifyCartPageLoaded();

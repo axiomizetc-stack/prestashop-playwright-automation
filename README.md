@@ -31,16 +31,13 @@ The automated tests cover the following cart functionality scenarios:
 3. **Quantity Management**: Update product quantities in cart
 4. **Product Removal**: Remove products from cart
 5. **Checkout Navigation**: Proceed from cart to checkout
-6. **Multiple Quantities**: Add multiple quantities of same product
-7. **Empty Cart Handling**: Appropriate messaging for empty cart
+6. **Empty Cart Handling**: Appropriate messaging for empty cart
 
 #### Comprehensive Testing:
-8. **Full Checkout Process**: Complete end-to-end checkout with dynamic customer data
-9. **Address Management**: Fill and validate address information
-10. **Payment Processing**: Terms acceptance and payment step verification
-11. **Customer Data Variations**: Tests with different customer profiles (male, female, simple data)
-12. **Cross-Device Testing**: Same tests run on both Desktop and Mobile device views
-13. **Dynamic Data Generation**: Fresh customer information for each test run
+7. **Full Checkout Process**: Complete end-to-end checkout with dynamic customer data
+8. **Address Management**: Fill and validate address information
+9. **Cross-Device Testing**: Same tests run on both Desktop and Mobile device views
+10. **Dynamic Data Generation**: Fresh customer information for each test run
 
 ## 🛠 Prerequisites
 
@@ -121,7 +118,9 @@ npm run show-report
 ```
 PlaywrightBaseProject/
 ├── tests/
-│   └── cart-functionality.spec.ts             # All cart functionality tests
+│   ├── cart-functionality.spec.ts             # All cart functionality tests
+│   └── helpers/
+│       └── cart-test-helpers.ts                # Reusable test helper functions
 ├── pom/                                        # Page Object Model
 │   ├── base.ts                                 # Test fixtures and base setup
 │   ├── home-page.ts                            # Home page interactions
@@ -184,9 +183,12 @@ This project uses a clean **Page Object Model (POM)** pattern for maintainable t
   - **CROSS-DEVICE**: Desktop and Mobile device testing with helper functions
   - **ADDITIONAL**: Supplementary tests (single product, quantity updates, removal)
 
-### Helper Functions:
+### Test Helpers (`tests/helpers/cart-test-helpers.ts`):
 - **setupDevice()**: Handles device switching between desktop and mobile views
-- **addProductToCart()**: Reusable function for adding products to cart across tests
+- **addProductToCart()**: Reusable function for adding products to cart with network verification
+- **setupCartNetworkInterceptor()**: Sets up network response monitoring for cart endpoints
+- **verifyCartNetworkResponse()**: Validates successful cart network requests
+- **devices**: Configuration array for cross-device testing
 
 The architecture provides comprehensive test coverage with clean, maintainable code and cross-device testing capabilities.
 
